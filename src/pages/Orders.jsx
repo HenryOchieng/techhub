@@ -1,13 +1,48 @@
 import { FiPackage, FiChevronRight } from "react-icons/fi"
 import { useNavigate } from "react-router-dom"
 import useOrderStore from "../store/orderStore"
+import { useEffect } from "react"
 
 function Orders() {
     const navigate = useNavigate()
 
-    const orders = useOrderStore(
-        (state) => state.orders
-    )
+    const orders = useOrderStore((state) => state.orders)
+    const fetchOrders = useOrderStore((state) => state.fetchOrders)
+    const isLoading = useOrderStore((state) => state.isLoading)
+    const error = useOrderStore((state) => state.error)
+
+    useEffect(() => {
+        fetchOrders()
+    }, [fetchOrders])
+
+    if (isLoading && orders.length === 0) {
+        return (
+            <div className="max-w-4xl mx-auto px-6 py-20 text-center">
+                <p className="text-slate-500">
+                    Loading your orders...
+                </p>
+            </div>
+        )
+    }
+
+    if (error && orders.length === 0) {
+        return (
+            <div className="max-w-4xl mx-auto px-6 py-20 text-center">
+                <h1 className="text-2xl font-bold text-slate-900">
+                    Unable to Load Orders
+                </h1>
+                <p className="text-red-500 mt-3">
+                    {error}
+                </p>
+                <button
+                    onClick={() => fetchOrders()}
+                    className="mt-6 bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold transition"
+                >
+                    Try Again
+                </button>
+            </div>
+        )
+    }
 
     if (orders.length === 0) {
         return (

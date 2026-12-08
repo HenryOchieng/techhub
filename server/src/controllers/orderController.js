@@ -288,8 +288,7 @@ export const createOrder = async (req, res) => {
                         }
                     })
 
-                    const shippingCents =
-                        subtotalCents >= 500000 ? 0 : 50000
+                    const shippingCents = 0
 
                     const totalCents =
                         subtotalCents + shippingCents

@@ -92,13 +92,15 @@ const useCartStore = create(
                         }
                     }),
 
-                clearCart: () => {
+                clearCart: ({ silent = false } = {}) => {
                     set((state) => {
                         if (state.cart.length === 0) {
                             return state
                         }
 
-                        toast.success("Cart Cleared")
+                        if (!silent) {
+                            toast.success("Cart Cleared")
+                        }
 
                         return { cart: []}
                     })

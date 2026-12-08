@@ -32,12 +32,19 @@ const normalizeOrder = (order) => {
 
         id: order.id,
         orderNumber: order.orderNumber,
+        orderDate: order.createdAt ?? order.orderDate,
 
         customer: order.customerName,
         customerName: order.customerName,
 
-        email: order.customerEmail,
-        phone: order.customerPhone,
+        email: order.customerEmail ?? order.email,
+        phone: order.customerPhone ?? order.phone,
+
+        shippingAddress: order.shippingAddress ?? order.shippingDetails?.address ?? "",
+        city: order.city ?? order.shippingDetails?.town ?? "",
+        county: order.county ?? order.shippingDetails?.county ?? "",
+        postalCode: order.postalCode ?? order.shippingDetails?.postalCode ?? "",
+        notes: order.notes ?? order.shippingDetails?.notes ?? "",
 
         paymentMethod:
             paymentMethodLabels[order.paymentMethod] ??
@@ -297,6 +304,8 @@ const useOrderStore = create((set, get) => ({
             orders: [],
             currentOrder: null,
             pagination: null,
+            isLoading: false,
+            error: null,
         }),
 }))
 

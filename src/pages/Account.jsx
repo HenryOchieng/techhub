@@ -111,11 +111,11 @@ function Account() {
 
                     {/* Account Information */}
                     <div className="mt-12 bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
-                        <h2 className="text-2xl font-bld text-slate-900">
+                        <h2 className="text-2xl font-bold text-slate-900">
                             Account Information
                         </h2>
                         <p className="text-slate-500 mt-2">
-                           Your registerd account details.
+                           Your registered account details.
                         </p>
                         <div className="mt-6 grid md:grid-cols-2 gap-6">
                             <div>

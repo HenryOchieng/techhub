@@ -15,7 +15,7 @@ function Checkout() {
         0
     )
 
-    const shipping = subtotal >= 5000 ? 0 : 500
+    const shipping = 0
 
     const tax = 0
 

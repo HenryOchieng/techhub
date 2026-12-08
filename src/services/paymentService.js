@@ -6,6 +6,14 @@ const paymentService = {
         return response.data
     },
 
+    initiateMpesaPayment: async (orderId, phoneNumber) => {
+        const response = await api.post(
+            `/payments/${orderId}/stk-push`,
+            { phoneNumber }
+        )  
+        return response.data
+    },
+
     updatePaymentStatus: async (orderId, status, transactionId) => {
         const response = await api.patch(`/payments/${orderId}/status`, {
             status,

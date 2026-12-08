@@ -56,14 +56,48 @@ function OrderSuccess() {
 
     const {
         orderNumber,
-        items,
-        shippingDetails,
+        items = [],
         paymentMethod,
-        subtotal,
-        shipping,
-        total,
+        subtotal = 0,
+        shipping = 0,
+        total = 0,
         orderDate
     } = currentOrder
+
+    const deliveryName =
+        currentOrder.customerName ||
+        currentOrder.customer ||
+        [currentOrder.shippingDetails?.firstName, currentOrder.shippingDetails?.lastName]
+            .filter(Boolean)
+            .join(" ") ||
+        "—"
+
+    const deliveryPhone =
+        currentOrder.phone ||
+        currentOrder.customerPhone ||
+        currentOrder.shippingDetails?.phone ||
+        "—"
+
+    const deliveryEmail =
+        currentOrder.email ||
+        currentOrder.customerEmail ||
+        currentOrder.shippingDetails?.email ||
+        "—"
+
+    const deliveryAddress =
+        currentOrder.shippingAddress ||
+        currentOrder.shippingDetails?.address ||
+        "—"
+
+    const deliveryTown =
+        currentOrder.city ||
+        currentOrder.shippingDetails?.town ||
+        ""
+
+    const deliveryCounty =
+        currentOrder.county ||
+        currentOrder.shippingDetails?.county ||
+        ""
 
     const estimatedDelivery = new Date(orderDate)
 
@@ -181,23 +215,21 @@ function OrderSuccess() {
                             </h2>
                         </div>
                         <div className="space-y-1 text-slate-600">
-                                <p className="font-semibold text-slate-900">
-                                    {shippingDetails.firstName}{" "}
-                                    {shippingDetails.lastName}
-                                </p>
-                                <p>
-                                    {shippingDetails.phone}
-                                </p>
-                                <p>
-                                    {shippingDetails.email}
-                                </p>
-                                <p className="pt-2">
-                                    {shippingDetails.address}
-                                </p>
-                                <p>
-                                    {shippingDetails.town},{" "}
-                                    {shippingDetails.county}
-                                </p>
+                            <p className="font-semibold text-slate-900">
+                                {deliveryName}
+                            </p>
+                            <p>
+                                {deliveryPhone}
+                            </p>
+                            <p>
+                                {deliveryEmail}
+                            </p>
+                            <p className="pt-2">
+                                {deliveryAddress}
+                            </p>
+                            <p>
+                                {[deliveryTown, deliveryCounty].filter(Boolean).join(", ") || "—"}
+                            </p>
                         </div>
                     </div>
                 </div>

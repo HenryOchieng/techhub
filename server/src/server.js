@@ -10,14 +10,16 @@ import inventoryRoutes from "./routes/inventoryRoutes.js"
 import orderRoutes from "./routes/orderRoutes.js"
 import paymentRoutes from "./routes/paymentRoutes.js"
 import authRoutes from "./routes/authRoutes.js"
-import { apiLimiter, authLimiter } from "./middleware/rateLimitMiddleware.js"
+import { apiLimiter, authLimiter, mpesaCallbackLimiter } from "./middleware/rateLimitMiddleware.js"
 
 const app = express()
+
+app.set("trust proxy", 1)
 
 //Security middleware
 app.use(helmet())
 
-//Allowed froend origins
+//Allowed frontend origins
 const allowedOrigins = [
     "http://localhost:5173",
     "https://techhub-kenya.netlify.app"
@@ -48,14 +50,15 @@ app.use(cors({
     ]
 }))
 
-//Rate limiting
-app.use("/api", apiLimiter)
-app.use("/api/auth", authLimiter)
-
 //Request body parsing
 app.use(express.json({
     limit: "10kb"
 }))
+
+//Rate limiting
+app.use("/api/payments/callback", mpesaCallbackLimiter)
+app.use("/api", apiLimiter)
+app.use("/api/auth", authLimiter)
 
 // Welcome route
 app.get("/", (req, res) => {
@@ -101,7 +104,7 @@ app.use((req, res) => {
 
 //Centralized error handling middleware
 app.use((err, req, res, next) => {
-    if (res.headerSent) {
+    if (res.headersSent) {
         return next(err)
     }
 

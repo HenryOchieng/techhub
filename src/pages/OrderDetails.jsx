@@ -324,21 +324,27 @@ function OrderDetails () {
                         </div>
                         <div className="space-y-1 text-slate-600">
                             <p className="font-semibold text-slate-900">
-                                {order.shippingDetails.firstName}{" "}
-                                {order.shippingDetails.lastName}
+                                {order.customerName ||
+                                    order.customer ||
+                                    [order.shippingDetails?.firstName, order.shippingDetails?.lastName]
+                                        .filter(Boolean)
+                                        .join(" ") ||
+                                    "—"}
                             </p>
                             <p>
-                                {order.shippingDetails.phone}
+                                {order.phone || order.customerPhone || order.shippingDetails?.phone || "—"}
                             </p>
                             <p>
-                                {order.shippingDetails.email}
+                                {order.email || order.customerEmail || order.shippingDetails?.email || "—"}
                             </p>
                             <p className="pt-2">
-                                {order.shippingDetails.address}
+                                {order.shippingAddress || order.shippingDetails?.address || "—"}
                             </p>
                             <p>
-                                {order.shippingDetails.town},{" "}
-                                {order.shippingDetails.county}
+                                {[
+                                    order.city || order.shippingDetails?.town,
+                                    order.county || order.shippingDetails?.county
+                                ].filter(Boolean).join(", ") || "—"}
                             </p>
                         </div>
                     </div>

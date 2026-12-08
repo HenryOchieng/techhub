@@ -1,9 +1,10 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import useOrderStore from "../store/orderStore"
 import useCheckoutStore from "../store/checkoutStore"
 import useCartStore from "../store/cartStore"
 import PaymentCard from "../components/checkout/PaymentCard"
+import paymentService from "../services/paymentService"
 import {
     FiSmartphone,
     FiCreditCard,
@@ -36,7 +37,7 @@ function Payment() {
         0
     )
 
-    const shipping = subtotal >= 5000 ? 0 : 500
+    const shipping = 0
 
     const total = subtotal + shipping
 
@@ -51,12 +52,47 @@ function Payment() {
         (state) => state.createOrder
     )
 
-    const updatePaymentStatus = useOrderStore(
-        (state) => state.updatePaymentStatus
-    )
-
     const [isProcessing, setIsProcessing] = useState(false)
-    const [activeMpesaOrderNumber, setActiveMpesaOrderNumber] = useState(null)
+    const [activeMpesaOrderId, setActiveMpesaOrderId] = useState(null)
+    const [mpesaStatus, setMpesaStatus] = useState("idle")
+
+    useEffect(() => {
+        if (!activeMpesaOrderId || mpesaStatus !== "awaiting") {
+            return
+        }
+
+        let isChecking = false
+
+        const checkPaymentStatus = async () => {
+            if (isChecking) return
+
+            isChecking = true
+
+            try {
+                const result = await paymentService.getPayment(activeMpesaOrderId)
+
+                const payment = result?.data
+
+                if (payment?.status === "PAID") {
+                    setMpesaStatus("success")
+                    toast.success("M-Pesa payment confirmed.")
+                } else if (payment?.status === "FAILED") {
+                    setMpesaStatus("failed")
+                    toast.error("M-Pesa payment was not completed.")
+                }
+            } catch (error) {
+                console.error("Payment status check failed:", error)
+            } finally {
+                isChecking = false
+            }
+        }
+
+        checkPaymentStatus()
+
+        const intervalId = setInterval(checkPaymentStatus, 4000)
+
+        return () => clearInterval(intervalId)
+    }, [activeMpesaOrderId, mpesaStatus])
 
     const isPaymentValid = () => {
         if (!paymentMethod) {
@@ -82,101 +118,82 @@ function Payment() {
         return false
     }
 
-    const buildOrder = () => {
-        const now = new Date().toISOString()
-
-        const orderNumber =
-            `ORD-${new Date().getFullYear()}-${Date.now().toString() .slice(-6)}`
-
-        //const isCashOnDelivery = paymentMethod === "Cash On Delivery"
+    const buildOrderPayload = () => {
+        const customerName = `${shippingDetails.firstName ?? ""} ${shippingDetails.lastName ?? ""}`.trim()
 
         return {
-            id: orderNumber,
-            orderNumber,
-            customer: `${shippingDetails.firstName ?? ""} ${shippingDetails.lastName ?? ""}`.trim(),
-            customerName: `${shippingDetails.firstName ?? ""} ${shippingDetails.lastName ?? ""}`.trim(),
-            email: shippingDetails.email ?? "",
-            phone: shippingDetails.phone ?? "",
-            items: cart,
-            shippingDetails,
+            customerName,
+            customerEmail: shippingDetails.email ?? "",
+            customerPhone: shippingDetails.phone ?? "",
+            shippingAddress: shippingDetails.address ?? "",
+            city: shippingDetails.town ?? "",
+            county: shippingDetails.county ?? "",
+            postalCode: shippingDetails.postalCode ?? "",
+            notes: shippingDetails.notes ?? "",
             paymentMethod,
-            mpesaNumber: paymentMethod === "M-Pesa" ? mpesaNumber : null,
-            subtotal,
-            shipping,
-            total,
-            status: "Pending",
-            date: now,
-            order: now,
-            orderDate: now,
-            createdAt: now,
-            stockDeducted: true,
-            stockRestored: false,
+            phoneNumber:
+                paymentMethod === "M-Pesa"
+                    ? mpesaNumber.trim()
+                    : undefined,
+            items: cart.map((item) => ({
+                productId: item.productId ?? item.id,
+                quantity: Number(item.quantity)
+            }))
         }
     }
 
     const handleMpesaPayment = async () => {
         if (
             !mpesaNumber.trim() ||
-            mpesaStatus === "processing" ||
-            isProcessing
+            isProcessing ||
+            mpesaStatus === "awaiting" ||
+            mpesaStatus === "success"
         ) {
             return
-        }
-
-        setMpesaStatus("processing")
+        } 
+        
         setIsProcessing(true)
+        setMpesaStatus("processing")
 
         try {
-            let orderNumber = activeMpesaOrderNumber
+            let orderId = activeMpesaOrderId
 
-            if (!orderNumber) {
-                const order = buildOrder()
-                const created = createOrder(order)
+            // Create the order only once
+            if (!orderId) {
+                const created = await createOrder(buildOrderPayload())
 
-                if (created !== true) {
+                if (!created?.id) {
                     setMpesaStatus("failed")
-                    toast.error("Unable to create order. Check stock availability.")
+                    toast.error("Unable to create order.Check stock availability.")
                     return
                 }
 
-                orderNumber = order.orderNumber
-                setActiveMpesaOrderNumber(orderNumber)
-            } else {
-                const reset = updatePaymentStatus(
-                    orderNumber,
-                    "Pending"
-                )
-
-                if (!reset) {
-                    setMpesaStatus("failed")
-                    toast.error("Unable to retry payment for this order.")
-                    return
-                }
+                orderId = created.id
+                setActiveMpesaOrderId(orderId)
             }
 
-            await new Promise((resolve) => setTimeout(resolve, 2000))
+            //Initiat the real Safaricom STK Push.
+            await paymentService.initiateMpesaPayment(
+                orderId,
+                mpesaNumber.trim()
+            )
 
-            if (mpesaNumber.trim().endsWith("999")) {
-                updatePaymentStatus(orderNumber, "Failed")
-                setMpesaStatus("failed")
-                toast.error("Simulated payment failure.")
-                return
-            }
-
-            const paid = updatePaymentStatus(orderNumber, "Paid")
-
-            if (!paid) {
-                setMpesaStatus("failed")
-                toast.error("Payment success. Order status could not be updated.")
-                return
-            }
-
-            setMpesaStatus("success")
-            toast.success("Simulated payment successful.")
+            setMpesaStatus("awaiting")
+            toast.success("STK Push sent. Check your phone and enter your M-Pesa PIN.")
         } catch (error) {
             console.error("M-Pesa payment error:", error)
-            setMpesaStatus("failed")
-            toast.error("Payment simulation failed. Please retry.")
+
+            const statusCode = error.response?.status
+
+            if (statusCode === 503) {
+                setMpesaStatus("waiting")
+                toast.error("Payment request outcome is being verified. Please wait.")
+            } else {
+                setMpesaStatus("failed")
+                toast.error(
+                    error.response?.data?.message || "Unable to initiate M-Pesa payment."
+                )
+            }
         } finally {
             setIsProcessing(false)
         }
@@ -185,13 +202,13 @@ function Payment() {
     const handlePlaceOrder = async () => {
         if (!isPaymentValid() || isProcessing) return
 
-        if(!cart.length) {
+        if (!cart.length) {
             toast.error("Your cart is empty.")
             return
         }
 
         if (paymentMethod === "M-Pesa") {
-            if (mpesaStatus !== "success" || !activeMpesaOrderNumber) {
+            if (mpesaStatus !== "success" || !activeMpesaOrderId) {
                 toast.error("Please complete the M-PESA payment first.")
                 return
             }
@@ -205,45 +222,9 @@ function Payment() {
         setIsProcessing(true)
 
         try {
-            const now = new Date().toISOString()
+            const created = await createOrder(buildOrderPayload())
 
-            const orderNumber =
-                `ORD-${new Date().getFullYear()}-${Date.now()
-                    .toString()
-                    .slice(-6)
-                }`
-
-            const isCashOnDelivery = paymentMethod === "Cash On Delivery"
-
-            const order = {
-                id: orderNumber,
-                orderNumber,
-                customer:
-                    `${shippingDetails.firstName ?? ""} ${shippingDetails.lastName ?? ""}`.trim(),
-                customerName:
-                    `${shippingDetails.firstName ?? ""} ${shippingDetails.lastName ?? ""}`.trim(),
-                email: shippingDetails.email ?? "",
-                phone: shippingDetails.phone ?? "",
-                items: cart,
-                shippingDetails,
-                paymentMethod,
-                mpesaNumber: paymentMethod === "M-Pesa" ? mpesaNumber : null,
-                subtotal,
-                shipping,
-                total,
-                status: isCashOnDelivery ? "Pending" : "Pending",
-                paymentStatus: "Pending",
-                date: now,
-                order: now,
-                orderDate: now,
-                createdAt: now,
-                stockDeducted: true,
-                stockRestored: false
-            }
-
-            const created = createOrder(order)
-
-            if (created !== true) {
+            if (!created) {
                 toast.error("Unable to place order. Check stock availability and try again.")
                 return
             }
@@ -259,8 +240,6 @@ function Payment() {
             setIsProcessing(false)
         }
     }
-
-    const [mpesaStatus, setMpesaStatus] = useState("idle")
 
     return (
         <div className="max-w-7xl mx-auto px-6 py-12">
@@ -302,7 +281,7 @@ function Payment() {
 
                             <button
                                 onClick={handleMpesaPayment}
-                                disabled={!mpesaNumber || mpesaStatus === "processing"}
+                                disabled={!mpesaNumber.trim() || isProcessing || mpesaStatus === "awating" || mpesaStatus === "success"}
                                 className={`mt-5 w-full py-3 rounded-xl font-semibold text-white transition ${
                                     !mpesaNumber || mpesaStatus === "processing"
                                         ? "bg-gray-400 cursor-not-allowed"
@@ -310,11 +289,13 @@ function Payment() {
                                 }`}
                             >
                                 
-                                {mpesaStatus === "processing"
+                                {isProcessing
                                     ? "Sending STK Push..."
-                                    : mpesaStatus === "success"
-                                        ? "Payment Request Sent"
-                                        : "Send STK Push"
+                                    : mpesaStatus === "awaiting"
+                                        ? "Waiting for M-Pesa payment..."
+                                        : mpesaStatus === "success"
+                                            ? "Payment Confirmed"
+                                            : "Send STK Push"
                                 }    
                             </button>
 
@@ -324,13 +305,25 @@ function Payment() {
                                 </p>
                             )}
 
+                            {mpesaStatus === "awaiting" && (
+                                <div className="mt-4 bg-yellow-100 border border-yellow rounded-xl p-4">
+                                    <p className="font-semibold text-yellow-800">
+                                        Waiting for payment confirmation...
+                                    </p>
+                                    <p className="text-sm text-yellow-700 mt-1">
+                                        Check your phone and enter your M-Pesa PIN.
+                                        Techhub will confirm your payment automatically once completed.
+                                    </p>
+                                </div>
+                            )}
+
                             {mpesaStatus === "success" && (
                                 <div className="mt-4 bg-green-100 border border-green-200 rounded-xl p-4">
                                     <p className="font-semibold text-green-700">
-                                        STK Push sent successfully.
+                                        M-Pesa payment confirmed!
                                     </p>
                                     <p className="text-sm text-green-600 mt-1">
-                                        Check your phone and enter your M-Pesa PIN to complete the payment.
+                                        Your payment has been verified. You can now place your order.
                                     </p>
                                 </div>
                             )}

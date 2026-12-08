@@ -1,5 +1,8 @@
 import { create } from "zustand"
 import authService from "../services/authService"
+import useCartStore from "./cartStore"
+import useCheckoutStore from "./checkoutStore"
+import useOrderStore from "./orderStore"
 
 const TOKEN_KEY = "techhub_token"
 
@@ -148,6 +151,9 @@ const useAuthStore = create((set, get) => ({
 
     logout: () => {
         sessionStorage.removeItem(TOKEN_KEY)
+        useCartStore.getState().clearCart({ silent: true })
+        useCheckoutStore.getState().clearCheckout()
+        useOrderStore.getState().clearOrders()
 
         set({
             user: null,
