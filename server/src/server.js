@@ -28,15 +28,21 @@ const allowedOrigins = [
 //CORS configuration
 app.use(cors({
     origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        const isAllowedPreview = origin && /^https:\/\/[a-z0-9-]+--techhub-kenya\.netlify\.app$/.test(origin)
+
+        if (
+            !origin ||
+            allowedOrigins.includes(origin) ||
+            isAllowedPreview
+        ) {
             return callback(null, true)
         }
 
-        const error = new Error("Orign not allowed by CORS")
+        const error = new Error("Origin not allowed by CORS")
         error.statusCode = 403
-
         return callback(error)
     },
+    
     methods: [
         "GET",
         "POST",
