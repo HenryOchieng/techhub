@@ -177,15 +177,14 @@ const products = [
 
 async function seedProducts() {
     for (const product of products) {
+        const { categorySlug, ...productData } = product
         const category = await prisma.category.findUnique({
-            where: { slug: product.categorySlug}
+            where: { slug: categorySlug}
         })
 
         if (!category) {
-            throw new Error(`Category not found: ${product.categorySlug}. Create it before seeding products.`)
+            throw new Error(`Category not found: ${categorySlug}. Create it before seeding products.`)
         }
-
-        const {  ...productData } = product
 
         const savedProduct = await prisma.product.upsert({
             where: { slug: product.slug},

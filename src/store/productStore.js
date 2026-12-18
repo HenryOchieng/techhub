@@ -100,6 +100,9 @@ const resolveCategoryId = async (categoryName) => {
 
     const category = categories.find(
         (item) =>
+            item.name.trim().toLowerCase() === categoryName.trim().toLowerCase()
+    ) || categories.find(
+        (item) =>
             normalizeCategoryName(item.name) === 
             normalizeCategoryName(categoryName)
     )
@@ -598,7 +601,6 @@ const useProductStore = create(
                         brand: updatedProduct.brand ?? existingProduct.brand ?? null,
                         price: Number(updatedProduct.price),
                         oldPrice: updatedProduct.oldPrice ?? existingProduct.oldPrice,
-                        stock: Number(updatedProduct.stock),
                         lowStockLevel: Number(
                             updatedProduct.lowStockLevel ??
                             existingProduct.lowStockLevel ??

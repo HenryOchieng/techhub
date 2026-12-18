@@ -1,9 +1,33 @@
-import { categories } from "../data/categories"
+import {
+    FiCpu,
+    FiHardDrive,
+    FiHeadphones,
+    FiMonitor,
+    FiPackage,
+    FiPrinter,
+    FiWifi
+} from "react-icons/fi"
+import categoryService from "../services/categoryService"
 
-export const getCategories = () => {
-    return new Promise((resolve) => {
-        setTimeout(() => {
-            resolve(categories)
-        }, 500)
-    })
+const categoryIcons = {
+    laptops: FiMonitor,
+    "desktop-computers": FiCpu,
+    storage: FiHardDrive,
+    "storage-devices": FiHardDrive,
+    networking: FiWifi,
+    "networking-equipment": FiWifi,
+    printers: FiPrinter,
+    "printers-scanners": FiPrinter,
+    accessories: FiHeadphones,
+    "accessories-peripherals": FiHeadphones,
+    monitors: FiMonitor
+}
+
+export const getCategories = async () => {
+    const response = await categoryService.getCategories()
+
+    return (response.categories || []).map((category) => ({
+        ...category,
+        icon: categoryIcons[category.slug] || FiPackage
+    }))
 }

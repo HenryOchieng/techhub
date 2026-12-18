@@ -24,6 +24,43 @@ const productService = {
     deleteProduct: async (id) => {
         const response = await api.delete(`/products/${id}`)
         return response.data
+    },
+
+    uploadProductImage: async (file) => {
+        const formData = new FormData()
+        formData.append("image", file)
+
+        const response = await api.post(
+            "/products/upload-image",
+            formData,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data"
+                }
+            }
+        )
+
+        return response.data
+    },
+
+    uploadProductImages: async (files) => {
+        const formData = new FormData()
+
+        files.forEach((file) => {
+            formData.append("images", file)
+        })
+
+        const response = await api.post(
+            "/products/upload-images",
+            formData,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data"
+                }
+            }
+        )
+
+        return response.data
     }
 }
 

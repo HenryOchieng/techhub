@@ -1,5 +1,8 @@
 import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { getCategories } from "../../api/categories"
 import useProductStore from "../../store/productStore"
+import productService from "../../services/productService"
 import {
     FiSearch,
     FiEye,
@@ -30,8 +33,23 @@ function AdminProducts() {
     const [adjustmentReference, setAdjustmentReference] = useState("")
     const [savingProduct, setSavingProduct] = useState(false)
     const [productError, setProductError] = useState("")
+    const [newProductImages, setNewProductImages] = useState([])
+    const [editProductImages, setEditProductImages] = useState([])
+    const [newProductDescription, setNewProductDescription] = useState("")
+    const [newProductSpecifications, setNewProductSpecifications] = useState([
+        { key: "", value: "" }
+    ])
+    const [newProductReviews, setNewProductReviews] = useState([])
+    const [editProductSpecifications, setEditProductSpecifications] = useState([])
+    const [editProductReviews, setEditProductReviews] = useState([])
 
     const products = useProductStore((state) => state.products)
+
+    const { data: categoryData } = useQuery({
+        queryKey: ["categories"],
+        queryFn: getCategories
+    })
+    const categories = categoryData ?? []
 
     const addProduct = useProductStore((state) => state.addProduct)
 
@@ -42,6 +60,136 @@ function AdminProducts() {
     const deleteProduct = useProductStore(
         (state) => state.deleteProduct
     )
+
+    const handleMultipleImageSelection = async (
+        files,
+        currentImages,
+        setImages
+    ) => {
+        const selectedFiles = Array.from(files || [])
+
+        if (selectedFiles.length === 0) return
+
+        if (currentImages.length + selectedFiles.length > 4) {
+            setProductError("A product can have a maximum of 4 images.")
+            return
+        }
+
+        const validFiles = []
+
+        for (const file of selectedFiles) {
+            if (!file.type.startsWith("image/")) {
+                setProductError(`${file.name} is not a valid image.`)
+                return
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                setProductError(`${file.name} exceeds the 5MB limit.`)
+                return
+            }
+
+            validFiles.push(file)
+        }
+
+        try {
+            const imageObjects = await Promise.all(
+                validFiles.map((file) => {
+                    return new Promise((resolve, reject) => {
+                        const reader = new FileReader()
+
+                        reader.onload = () => {
+                            resolve({
+                                file,
+                                preview: reader.result
+                            })
+                        }
+
+                        reader.onerror = () => {
+                            reject(new Error(`Could not preview ${file.name}`))
+                        }
+
+                        reader.readAsDataURL(file)
+                    })
+                })
+            )
+
+            setImages((previousImages) => [
+                ...previousImages,
+                ...imageObjects
+            ])
+
+            setProductError("")
+        } catch (error) {
+            setProductError(error.message || "Unable to preview selected images.")
+        }
+    }
+
+    const removeProductImage = (index, setImages) => {
+        setImages((previousImages) =>
+            previousImages.filter((_, imageIndex) => imageIndex !== index)
+        )
+    }
+
+    const moveProductImage = (index, setImages) => {
+        setImages((previousImages) => {
+            if (index === 0 || index >= previousImages.length) {
+                return previousImages
+            }
+
+            const updatedImages = [...previousImages]
+            const [selectedImages] = updatedImages.splice(index, 1)
+
+            updatedImages.unshift(selectedImages)
+
+            return updatedImages
+        })
+    }
+
+    const addSpecification = (setSpecifications) => {
+        setSpecifications((previous) => [
+            ...previous,
+            { key: "", value: ""}
+        ])
+    }
+
+    const updateSpecification = (index, field, value, setSpecifications) => {
+        setSpecifications((previous) =>
+            previous.map((specification, specificationIndex) =>
+                specificationIndex === index
+                    ? { ...specification, [field]: value }
+                    : specification
+            )
+        )
+    }
+
+    const removeSpecification = (index, setSpecifications) => {
+        setSpecifications((previous) =>
+            previous.filter((_, specificationIndex) => specificationIndex !== index)
+        )
+    }
+
+    const addReview = (setReviews) => {
+        setReviews((previous) => [
+            ...previous,
+            { user: "", rating: 5, comment: ""}
+        ])
+    }
+
+    const updateReview = (index, field, value, setReviews) => {
+        setReviews((previous) =>
+            previous.map((review, reviewIndex) =>
+                reviewIndex === index
+                    ? { ...review, [field]: value }
+                    : review
+            )
+        )
+    }
+
+    const removeReview = (index, setReviews) => {
+        setReviews((previous) =>
+            previous.filter((_, reviewIndex) => reviewIndex !== index)
+        )
+    }
 
     const filteredProducts = products.filter((product) => {
         const searchTerm = search.toLowerCase()
@@ -370,15 +518,11 @@ function AdminProducts() {
                             <option value="All">
                                 All Categories
                             </option>
-                            <option value="Laptops">
-                                Laptops
-                            </option>
-                            <option value="Accessories">
-                                Accessories
-                            </option>
-                            <option value="Monitors">
-                                Monitors
-                            </option>
+                            {categories.map((category) => (
+                                <option key={category.id} value={category.name}>
+                                    {category.name}
+                                </option>
+                            ))}
                         </select>
                     </div>
                 </div>
@@ -485,7 +629,47 @@ function AdminProducts() {
                                                 <FiEye />
                                             </button>
                                             <button
-                                                onClick={() => setEditingProduct(product)}
+                                                onClick={() => {
+                                                    setEditingProduct({
+                                                        ...product,
+                                                        description: product.description || "",
+                                                        specifications: product.specifications || {},
+                                                        reviews: product.reviews || []
+                                                    })
+
+                                                    const existingImages = Array.isArray(product.images)
+                                                        ? product.images
+                                                        : []
+
+                                                    const imageUrls = [
+                                                        ... new Set(
+                                                            [product.image, ...existingImages].filter(Boolean)
+                                                        )
+                                                    ]
+
+                                                    setEditProductImages(
+                                                        imageUrls.map((url) => ({
+                                                            url,
+                                                            preview: url,
+                                                            file: null
+                                                        }))
+                                                    )
+
+                                                    setEditProductSpecifications(
+                                                        Object.entries(product.specifications || {}).map(([key, value]) => ({
+                                                            key,
+                                                            value: String(value ?? "")
+                                                        }))
+                                                    )
+
+                                                    setEditProductReviews(
+                                                        Array.isArray(product.reviews)
+                                                            ? product.reviews.map((review) => ({ ...review }))
+                                                            : []
+                                                    )
+
+                                                    setProductError("")
+                                                }}
                                                 className="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200 transition"
                                                 aria-label={`Edit ${product.name}`}
                                             >
@@ -494,7 +678,7 @@ function AdminProducts() {
                                             <button
                                                 onClick={() => setDeletingProduct(product)}
                                                 className="w-9 h-9 rounded-lg bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-100 transition"
-                                                aria-label={`Delet ${product.name}`}
+                                                aria-label={`Delete ${product.name}`}
                                             >
                                                 <FiTrash2 />
                                             </button>
@@ -691,9 +875,68 @@ function AdminProducts() {
                                     setSavingProduct(true)
                                     setProductError("")
 
-                                    await updateProduct(editingProduct)
+                                    const newFiles = editProductImages
+                                        .filter((image) => image.file)
+                                        .map((image) => image.file)
+
+                                    let uploadedImages = []
+
+                                    if (newFiles.length > 0) {
+                                        const uploadResponse =
+                                            await productService.uploadProductImages(newFiles)
+
+                                        uploadedImages = uploadResponse.images
+                                    }
+
+                                    const uploadedQueue = [...uploadedImages]
+
+                                    const images = editProductImages.map((image) => {
+                                        if (image.file) {
+                                            return uploadedQueue.shift().url
+                                        }
+
+                                        return image.url
+                                    })
+
+                                    const specifications = Object.fromEntries(
+                                        editProductSpecifications
+                                            .filter((specification) =>
+                                                specification.key.trim() && specification.value.trim()
+                                            )
+                                            .map((specification) => [
+                                                specification.key.trim(),
+                                                specification.value.trim()
+                                            ])
+                                    )
+
+                                    const reviews = editProductReviews
+                                        .filter((review) => review.user.trim() && review.comment.trim())
+                                        .map((review) => ({
+                                            ...review,
+                                            user: review.user.trim(),
+                                            rating: Number(review.rating),
+                                            comment: review.comment.trim()
+                                        }))
+
+                                    const rating = reviews.length > 0
+                                        ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length
+                                        : 0
+
+                                    await updateProduct({
+                                        ...editingProduct,
+                                        image: images[0] || null,
+                                        images,
+                                        description: editingProduct.description || "",
+                                        specifications,
+                                        reviews,
+                                        rating
+                                    })
 
                                     setEditingProduct(null)
+                                    setEditProductImages([])
+                                    setEditProductSpecifications([])
+                                    setEditProductReviews([])
+
                                 } catch (error) {
                                     setProductError(
                                         error.response?.data?.message ||
@@ -759,13 +1002,22 @@ function AdminProducts() {
                                         }
                                         className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focue:outline-none focus:ring-2 focus:ring-blue-500"
                                     >
-                                        <option value="Laptops">Laptops</option>
-                                        <option value="Desktop Computers">Desktop Computers</option>
-                                        <option value="Storage Devices">Storage Devices</option>
-                                        <option value="Networking Equipment">Networking Equipment</option>
-                                        <option value="Printers & Scanners">Printers & Scanners</option>
-                                        <option value="Accessories">Accessories</option>
-                                        <option value="Monitors">Monitors</option>
+                                        {!categories.some(
+                                            (category) =>
+                                                category.name === editingProduct.category
+                                        ) && (
+                                            <option value={editingProduct.category}>
+                                                {editingProduct.category}
+                                            </option>
+                                        )}
+                                        {categories.map((category) => (
+                                            <option
+                                                key={category.id}
+                                                value={category.name}
+                                            >
+                                                {category.name}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>
@@ -797,17 +1049,225 @@ function AdminProducts() {
                                     <input
                                         type="number"
                                         value={editingProduct.stock}
-                                        onChange={(e) => 
-                                            setEditingProduct({
-                                                ...editingProduct,
-                                                stock: Number(e.target.value)
-                                            })
-                                        }
-                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        readOnly
+                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-500"
                                         min="0"
-                                        required
                                     />
+                                    <p className="text-xs text-slate-500 mt-2">
+                                        Use the inventory controls to change stock.
+                                    </p>
                                 </div>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Product Description
+                                </label>
+                                <textarea
+                                    value={editingProduct.description || ""}
+                                    onChange={(e) =>
+                                        setEditingProduct((previous) => ({
+                                            ...previous,
+                                            description: e.target.value
+                                        }))
+                                    }
+                                    rows={5}
+                                    placeholder="Describe the product, its features and benefits..."
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                            <div>
+                                <div className="flex items-center justify-between mb-3">
+                                    <label className="block text-sm font-medium text-gray-700">
+                                        Product Specifications
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => addSpecification(setEditProductSpecifications)}
+                                        className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                                    >
+                                        + Add Specification
+                                    </button>
+                                </div>
+                                <div className="space-y-3">
+                                    {editProductSpecifications.map((specification, index) => (
+                                        <div key={index} className="flex gap-2 items-center">
+                                            <input
+                                                type="text"
+                                                value={specification.key}
+                                                onChange={(e) =>
+                                                    updateSpecification(
+                                                        index,
+                                                        "key",
+                                                        e.target.value,
+                                                        setEditProductSpecifications
+                                                    )
+                                                }
+                                                placeholder="Specification (e.g. RAM)"
+                                                className="w-1/2 border border-gray-300 rounded-lg px-3 py-2"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={specification.value}
+                                                onChange={(e) =>
+                                                    updateSpecification(
+                                                        index,
+                                                        "value",
+                                                        e.target.value,
+                                                        setEditProductSpecifications
+                                                    )
+                                                }
+                                                placeholder="Value (e.g. 16GB)"
+                                                className="w-1/2 border border-gray-300 rounded-lg px-3 py-2"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    removeSpecification(index, setEditProductSpecifications)
+                                                }
+                                                className="text-red-500 hover:text-red-700"
+                                                title="Remove specification"
+                                            >
+                                                <FiX />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div>
+                                <div className="flex items-center justify-between mb-3">
+                                    <label className="block text-sm font-medium text-gray-700">
+                                        Customer Reviews
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => addReview(setEditProductReviews)}
+                                        className="text-sm text-blue-700 font-medium"
+                                    >
+                                        + Add Review
+                                    </button>
+                                </div>
+                                <div className="space-y-4">
+                                    {editProductReviews.map((review, index) => (
+                                        <div
+                                            key={index}
+                                            className="border border-gray-200 rounded-lg p-4 space-y-3"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-sm font-medium text-gray-700">
+                                                    Review {index + 1}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>removeReview(index, setEditProductReviews)}
+                                                    className="text-red-500 hover:text-red-700"
+                                                >
+                                                    <FiX />
+                                                </button>
+                                            </div>
+                                            <input
+                                                type="text"
+                                                value={review.user}
+                                                onChange={(e) =>
+                                                    updateReview(index, "user", e.target.value, setEditProductReviews)
+                                                }
+                                                placeholder="Customer name"
+                                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                                            />
+                                            <select
+                                                value={review.rating}
+                                                onChange={(e) =>
+                                                    updateReview(index, "rating", Number(e.target.value), setEditProductReviews)
+                                                }
+                                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                                            >
+                                                {[5, 4, 3, 2, 1].map((rating) => (
+                                                    <option key={rating} value={rating}>
+                                                        {rating} {rating === 1 ? "Star" : "Stars"}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <textarea
+                                                value={review.comment}
+                                                onChange={(e) => 
+                                                    updateReview(index, "comment", e.target.value, setEditProductReviews)
+                                                }
+                                                rows={3}
+                                                placeholder="Customer's review..."
+                                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div>
+                                <label classNameblock text-sm font-semibold text-slate-700 mb-2>
+                                    Product Images
+                                </label>
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                                    multiple
+                                    disabled={editProductImages.length >= 4}
+                                    onChange={(e) => {
+                                        handleMultipleImageSelection(
+                                            e.target.files,
+                                            editProductImages,
+                                            setEditProductImages
+                                        )
+
+                                        e.target.value = ""
+                                    }}
+                                    className="w-full px-4 py-3 rounded-xl border border-slate-200"
+                                />
+                                <p className="text-xs text-slate-500 mt-2">
+                                    Add up to 4 images. Each image must not exceed 5MB.
+                                </p>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+                                    {editProductImages.map((image, index) => (
+                                        <div
+                                            key={`${image.url || image.preview}-${index}`}
+                                            className="relative rounded-xl border border-slate-200 bg-slate-50 p-2"
+                                        >
+                                            <img
+                                                src={image.preview}
+                                                alt={`Product image ${index + 1}`}
+                                                className="w-full h-28 object-contain"
+                                            />
+                                            {index === 0 && (
+                                                <span className="block mt-2 text-xs font-semibold text-green-700 text-center">
+                                                    Primary Image
+                                                </span>
+                                            )}
+                                            <div className="flex flex-col gap-1 mt-2">
+                                                {index !== 0 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            moveProductImage(index, setEditProductImages)
+                                                        }
+                                                        className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+                                                    >
+                                                        Make Primary
+                                                    </button>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        removeProductImage(index, setEditProductImages)
+                                                    }
+                                                    className="text-xs font-semibold text-red-600 hover:text-red-800"
+                                                >
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                {editProductImages.length === 0 && (
+                                    <p className="text-sm text-slate-400 mt-3">
+                                        No product images selected.
+                                    </p>
+                                )}
                             </div>
 
                             {/* Actions */}
@@ -878,19 +1338,66 @@ function AdminProducts() {
                                     category: formData.get("category"),
                                     price: Number(formData.get("price")),
                                     stock: Number(formData.get("stock")),
-                                    rating: 0,
-                                    reviews: [],
-                                    image: null
+                                    description: newProductDescription.trim(),
+                                    specifications: Object.fromEntries(
+                                        newProductSpecifications
+                                            .filter((specification) =>
+                                                specification.key.trim() && specification.value.trim()
+                                            )
+                                            .map((specification) => [
+                                                specification.key.trim(),
+                                                specification.value.trim()
+                                            ])
+                                    ),
+                                    reviews: newProductReviews
+                                        .filter((review) =>
+                                            review.user.trim() && review.comment.trim()
+                                        )
+                                        .map((review) => ({
+                                            user: review.user.trim(),
+                                            rating: Number(review.rating),
+                                            comment: review.comment.trim()
+                                        })),
+                                    rating: newProductReviews.length > 0
+                                        ? newProductReviews.reduce((total, review) => total + Number(review.rating), 0) /
+                                        newProductReviews.length
+                                        : 0
                                 }
 
                                 try {
                                     setSavingProduct(true)
                                     setProductError("")
 
-                                    await addProduct(newProduct)
+                                    let images = []
+
+                                    if (newProductImages.length > 0) {
+                                        const files = newProductImages.map(
+                                            (image) => image.file
+                                        )
+
+                                        const uploadResponse =
+                                            await productService.uploadProductImages(files)
+
+                                        images = uploadResponse.images.map(
+                                            (image) => image.url
+                                        )
+                                    }
+
+                                    await addProduct({
+                                        ...newProduct,
+                                        image: images[0] || null,
+                                        images
+                                    })
+                                    setAddingProduct(false)
+                                    form.reset()
+                                    setNewProductImages([])
+                                    setNewProductDescription("")
+                                    setNewProductSpecifications([{ key: "", value: "" }])
+                                    setNewProductReviews([])
 
                                     setAddingProduct(false)
                                     form.reset()
+                                    setNewProductImages([])
                                 } catch (error) {
                                     setProductError(
                                         error.response?.data?.message ||
@@ -938,16 +1445,21 @@ function AdminProducts() {
                                     </label>
                                     <select
                                         name="category"
-                                        defaultValue="Laptops"
+                                        defaultValue=""
+                                        required
                                         className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                        >
-                                            <option value="Laptops">Laptops</option>
-                                            <option value="Desktop Computers">Desktop Computers</option>
-                                            <option value="Storage Devices">Storage Devices</option>
-                                            <option value="Networking Equipment">Networking Equipment</option>
-                                            <option value="Printers & Scanners">Printers & Scanners</option>
-                                            <option value="Accessories">Accessories</option>
-                                            <option value="Monitors">Monitors</option>
+                                    >
+                                        <option value="" disabled>
+                                            Select a category
+                                        </option>
+                                        {categories.map((category) => (
+                                            <option
+                                                key={category.id}
+                                                value={category.name}
+                                            >
+                                                {category.name}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>
@@ -979,6 +1491,206 @@ function AdminProducts() {
                                         className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         required
                                     />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Product Description
+                                </label>
+                                <textarea
+                                    value={newProductDescription}
+                                    onChange={(e) => setNewProductDescription(e.target.value)}
+                                    rows={5}
+                                    placeholder="Decsribe the product, its features and benefits..."
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                            <div>
+                                <div className="flex items-center justify-between mb-3">
+                                    <label className="block text-sm font-medium text-gray-700">
+                                        Product Specifications
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => addSpecification(setNewProductSpecifications)}
+                                        className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                                    >
+                                        + Add Specification
+                                    </button>
+                                </div>
+                                <div className="space-y-3">
+                                    {newProductSpecifications.map((specification, index) => (
+                                        <div key={index} className="flex gap-2 items-center">
+                                            <input
+                                                type="text"
+                                                value={specification.key}
+                                                onChange={(e) =>
+                                                    updateSpecification(
+                                                        index,
+                                                        "key",
+                                                        e.target.value,
+                                                        setNewProductSpecifications
+                                                    )
+                                                }
+                                                placeholder="Specifications (e.g. RAM)"
+                                                className="w-1/2 border border-gray-300 rounded-lg px-3 py-2"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={specification.value}
+                                                onChange={(e) =>
+                                                    updateSpecification(
+                                                        index,
+                                                        "value",
+                                                        e.target.value,
+                                                        setNewProductSpecifications
+                                                    )
+                                                }
+                                                placeholder="Value (e.g. 16GB)"
+                                                className="w-1/2 border border-gray-300 rounded-lg px-3 py-2"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    removeSpecification(index, setNewProductSpecifications)
+                                                }
+                                                className="text-red-500 hover:text-red-700"
+                                                title="Remove specification"
+                                            >
+                                                <FiX/>
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div>
+                                <div className="flex items-center justify-between mb-3">
+                                    <label className="block text-sm font-medium text-gray-700">
+                                        Customer Reviews
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => addReview(setNewProductReviews)}
+                                        className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                                    >
+                                        + Add Review
+                                    </button>
+                                </div>
+                                <div className="space-y-4">
+                                    {newProductReviews.map((review, index) => (
+                                        <div
+                                            key={index}
+                                            className="border border-gray-200 rounded-lg space-y-3"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-sm font-medium text-gray-700">
+                                                    Review {index + 1}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeReview(index, setNewProductReviews)}
+                                                    className="text-red-500 hover:textred-700"
+                                                >
+                                                    <FiX/>
+                                                </button>
+                                            </div>
+                                            <input
+                                                type="text"
+                                                value={review.user}
+                                                onChange={(e) =>
+                                                    updateReview(index, "user", e.target.value, setNewProductReviews)
+                                                }
+                                                placeholder="Customer name"
+                                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                                            />
+                                            <select
+                                                value={review.rating}
+                                                onChange={(e) =>
+                                                    updateReview(index, "rating", Number(e.target.value), setNewProductReviews)
+                                                }
+                                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                                            >
+                                                {[5, 4, 3, 2, 1].map((rating) => (
+                                                    <option key={rating} value={rating}>
+                                                        {rating} {rating === 1 ? "Star" : "Stars"}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <textarea
+                                                value={review.comment}
+                                                onChange={(e) =>
+                                                    updateReview(index, "comment", e.target.value, setNewProductReviews)
+                                                }
+                                                rows={3}
+                                                placeholder="Customer's reiew..."
+                                                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                                    Product Images
+                                </label>
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                                    multiple
+                                    disabled={newProductImages.length >= 4}
+                                    onChange={(e) => {
+                                        handleMultipleImageSelection(
+                                            e.target.files,
+                                            newProductImages,
+                                            setNewProductImages
+                                        )
+                                    }}
+                                    className="w-full px-4 py-3 rounded-xl border border-slate-200"
+                                />
+                                <p className="text-xs text-slate-500 mt-2">
+                                    Select up to 4 product images. Each image must not exceed 5MB.
+                                    The first image will be the primary image.
+                                </p>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+                                    {newProductImages.map((image, index) => (
+                                        <div
+                                            key={`${image.preview}-${index}`}
+                                            className="rounded-xl border border-slate-200 bg-slate-50 p-2"
+                                        >
+                                            <img
+                                                src={image.preview}
+                                                alt={`New product image ${index + 1}`}
+                                                className="w-full h-28 object-contain"
+                                            />
+                                            {index === 0 && (
+                                                <span className="block mt-2 text-xs font-semibold text-green-700 text-center">
+                                                    Primary image
+                                                </span>
+                                            )}
+                                            <div className="flex flex-col gap-1 mt-2">
+                                                {index !== 0 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            moveProductImage(index, setNewProductImages)
+                                                        }
+                                                        className="text-xs font-semibold text-bold-600 hover:text-blue-800"
+                                                    >
+                                                        Make Primary
+                                                    </button>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => 
+                                                        removeProductImage(index, setNewProductImages)
+                                                    }
+                                                    className="text-xs font-semibold text-red-600 hover:text-red-800"
+                                                >
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
 
@@ -1145,9 +1857,9 @@ function AdminProducts() {
             )}
 
             {adjustingProduct && (
-                <div className="fixed inset-0 z-50 flex items-center jutify-center bg-black/50 p-4">
-                    <div className="w-full max-w-md rounded-2xl bg-white shadow-xl">
-                        <div className="flex items-center justify-between border-b border-sate-200 p-5">
+                <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+                    <div className="my-auto max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-xl">
+                        <div className="flex items-center justify-between border-b border-slate-200 p-5">
                             <div>
                                 <h2 className="text-xl font-bold text-slate-900">
                                     Adjust Stock
@@ -1167,7 +1879,7 @@ function AdminProducts() {
                         </div>
                         <form
                             onSubmit={handleStockAdjustment}
-                            className="space-y5 p-5"
+                            className="space-y-5 p-5"
                         >
                             <div>
                                 <p className="font-semibold text-slate-800">
@@ -1226,7 +1938,7 @@ function AdminProducts() {
                                     value={adjustmentReason}
                                     onChange={(e) => setAdjustmentReason(e.target.value)}
                                     required
-                                    className="w-full rounded-xl bordr border-slate-200 bg-white px-4 py-3"
+                                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3"
                                 >
                                     <option value="Physical stock count">Physical stock count</option>
                                     <option value="Damaged items">Damaged items</option>

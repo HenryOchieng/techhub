@@ -1,18 +1,26 @@
 import { useMemo, useState } from "react"
 import ProductCard from "../components/product/ProductCard"
-import { products } from "../data/products"
+import useProductStore from "../store/productStore"
 
 function Deals() {
     const [sortBy, setSortBy] = useState("discount")
-
-    const deals = products.filter(
-        (product) =>
-            product.oldPrice &&
-            product.oldPrice > product.price
-    )
+    const products = useProductStore((state) => state.products)
+    const isLoading = useProductStore((state) => state.isLoading)
+    const error = useProductStore((state) => state.error)
 
     const sortedDeals = useMemo(() => {
-        const sorted = [...deals]
+        const sorted = products.filter((product) => {
+            const price = Number(product.price)
+            const oldPrice = Number(product.oldPrice)
+
+            return (
+                product.oldPrice !== null &&
+                product.oldPrice !== undefined &&
+                Number.isFinite(price) &&
+                Number.isFinite(oldPrice) &&
+                oldPrice > price
+            )
+        })
 
         switch (sortBy) {
             case "price-low":
@@ -27,22 +35,38 @@ function Deals() {
 
             case "rating":
                 return sorted.sort(
-                    (a, b) => b.rating - a.rating
+                    (a, b) => Number(b.rating || 0) - Number(a.rating || 0)
                 )
 
             case "discount":
             default:
                 return sorted.sort((a, b) => {
-                    const discountA = 
-                        ((a.oldPrice - a.price) / a.oldPrice) * 100
+                    const discountA =
+                        ((Number(a.oldPrice) - Number(a.price)) / Number(a.oldPrice)) * 100
 
-                    const discountB = 
-                        ((b.oldPrice - b.price) / b.oldPrice) * 100
+                    const discountB =
+                        ((Number(b.oldPrice) - Number(b.price)) / Number(b.oldPrice)) * 100
 
                     return discountB - discountA
                 })
         }
-    }, [deals, sortBy])
+    }, [products, sortBy])
+
+    if (isLoading) {
+        return (
+            <div className="max-w-7xl mx-auto px-6 py-12 text-center text-slate-500">
+                Loading deals...
+            </div>
+        )
+    }
+
+    if (error) {
+        return (
+            <div className="max-w-7xl mx-auto px-6 py-12 text-center text-red-600">
+                Unable to load deals. Please try again.
+            </div>
+        )
+    }
 
     return (
         <div className="max-w-7xl mx-auto px-6 py-12">

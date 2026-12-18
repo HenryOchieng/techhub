@@ -1,18 +1,20 @@
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
-//import { Link } from "react-router-dom"
 import { getCategories } from "../api/categories"
 import { FiArrowRight } from "react-icons/fi"
+import useProductStore from "../store/productStore"
 
 function Categories() {
     const navigate = useNavigate()
+    const products = useProductStore((state) => state.products)
+    const productsLoading = useProductStore((state) => state.isLoading)
 
-    const { data, isLoading } = useQuery({
+    const { data = [], isLoading, isError } = useQuery({
         queryKey: ["categories"],
         queryFn: getCategories
     })
 
-    if (isLoading) {
+    if (isLoading || productsLoading) {
         return (
             <section className="py-20 bg-slate-100">
                 <div className="max-w-7xl mx-auto px-6 text-center">
@@ -22,8 +24,18 @@ function Categories() {
         )
     }
 
-    const handleCategoryClick = (categoryName) => {
-        navigate(`/shop?category=${encodeURIComponent(categoryName)}`)
+    if (isError) {
+        return (
+            <section className="py-20 bg-slate-100">
+                <div className="max-w-7xl mx-auto px-6 text-center text-red-600">
+                    Unable to load categories. Please try again.
+                </div>
+            </section>
+        )
+    }
+
+    const handleCategoryClick = (categoryId) => {
+        navigate(`/shop?categoryId=${encodeURIComponent(categoryId)}`)
     }
 
     return (
@@ -48,10 +60,15 @@ function Categories() {
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
                     {data.map((category) => {
                         const Icon = category.icon
+                        const totalProducts = products.filter(
+                            (product) =>
+                                String(product.categoryId) === String(category.id)
+                        ).length
+
                         return (
                             <div
                                 key={category.id}
-                                onClick={() => handleCategoryClick(category.name)}
+                                onClick={() => handleCategoryClick(category.id)}
                                 className="group bg-white rounded-2xl p-8 shadow-md hover:shadow-xl border border-transparent hover:border-blue-200 transition-all duration-300 cursor-pointer"
                             >
                                 {/* Icon */}
@@ -67,7 +84,7 @@ function Categories() {
                                     {category.name}
                                 </h3>
                                 <p className="text-slate-500 mt-2">
-                                    {category.totalProducts} Products
+                                    {totalProducts} Products
                                 </p>
 
                                 {/* Shop Button */}

@@ -319,7 +319,7 @@ export const updateProduct = async (req, res) => {
             where: { id },
             data: {
                 ...(name !== undefined && { name: name.trim() }),
-                ...(slug != undefined && { slug: slug.trim() }),
+                ...(slug !== undefined && { slug: slug.trim() }),
                 ...(description !== undefined && { description }),
                 ...(sku !== undefined && { sku: sku.trim() }),
                 ...(brand !== undefined && { brand }),

@@ -11,12 +11,18 @@ function Shop() {
     const [searchParams, setSearchParams] = useSearchParams()
 
     const categoryFromUrl = searchParams.get("category")
+    const categoryIdFromUrl = searchParams.get("categoryId")
 
     const [search, setSearch] = useState("")
 
     const [selectedCategory, setSelectedCategory] = useState("All")
 
-    const activeCategory = categoryFromUrl || selectedCategory
+    const activeCategory = categoryIdFromUrl || categoryFromUrl || selectedCategory
+    const activeCategoryName = categoryIdFromUrl
+        ? products.find(
+            (product) => String(product.categoryId) === categoryIdFromUrl
+        )?.category
+        : activeCategory
 
     const [selectedBrands, setSelectedBrands] = useState([])
 
@@ -33,11 +39,13 @@ function Shop() {
         const matchesSearch =
             product.name.toLowerCase().includes(search.toLowerCase()) ||
             (product.brand || "").toLowerCase().includes(search.toLowerCase()) ||
-            product.category.toLowerCase().includes(search.toLowerCase())
+            (product.category || "").toLowerCase().includes(search.toLowerCase())
 
         const matchesCategory =
-            activeCategory === "All" || 
-            product.category === activeCategory
+            categoryIdFromUrl
+                ? String(product.categoryId) === categoryIdFromUrl
+                : activeCategory === "All" ||
+                    product.category === activeCategory
 
         const matchesBrand = 
             selectedBrands.length === 0 || 
@@ -143,7 +151,7 @@ function Shop() {
                                             }
                                         }}
                                         className={`w-full text-left px-4 py-3 rounded-xl transition ${
-                                            activeCategory === category
+                                            activeCategoryName === category
                                                 ? "bg-blue-600 text-white"
                                                 : "hover:bg-slate-100"
                                         }`}
