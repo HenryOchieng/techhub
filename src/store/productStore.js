@@ -204,13 +204,29 @@ const useProductStore = create(
 
                             category: product.category?.name ?? "",
 
-                            image: product.image || localProduct?.image || null,
-                            images: Array.isArray(product.images) && product.images.length
-                                ? product.images
-                                : localProduct?.images || (product.image ? [product.image] : []),
+                             image:
+                                 !product.image ||
+                                 (typeof product.image === "string" &&
+                                     product.image.startsWith("/src/assets"))
+                                     ? localProduct?.image || product.image || null
+                                     : product.image,
+                             images:
+                                 Array.isArray(product.images) &&
+                                 product.images.length &&
+                                 !product.images.some(
+                                     (image) =>
+                                         typeof image === "string" &&
+                                         image.startsWith("/src/assets")
+                                 )
+                                     ? product.images
+                                     : localProduct?.images ||
+                                       (product.image ? [product.image] : []),
 
                             reviews: Array.isArray(product.reviews)
-                                ? product.reviews
+                                ? product.reviews.map((review) => ({
+                                    ...review,
+                                    user: review.user ?? review.name ?? ""
+                                }))
                                 : [],
 
                             specifications: product.specifications || {},

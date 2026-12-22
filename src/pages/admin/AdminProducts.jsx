@@ -664,7 +664,10 @@ function AdminProducts() {
 
                                                     setEditProductReviews(
                                                         Array.isArray(product.reviews)
-                                                            ? product.reviews.map((review) => ({ ...review }))
+                                                            ? product.reviews.map((review) => ({
+                                                                ...review,
+                                                                user: review.user ?? review.name ?? ""
+                                                            }))
                                                             : []
                                                     )
 
@@ -910,12 +913,20 @@ function AdminProducts() {
                                     )
 
                                     const reviews = editProductReviews
-                                        .filter((review) => review.user.trim() && review.comment.trim())
+                                        .filter((review) => {
+                                            const customerName =
+                                                review.user ?? review.name ?? ""
+
+                                            return (
+                                                customerName.trim() &&
+                                                String(review.comment ?? "").trim()
+                                            )
+                                        })
                                         .map((review) => ({
                                             ...review,
-                                            user: review.user.trim(),
+                                            user: (review.user ?? review.name ?? "").trim(),
                                             rating: Number(review.rating),
-                                            comment: review.comment.trim()
+                                            comment: String(review.comment ?? "").trim()
                                         }))
 
                                     const rating = reviews.length > 0
