@@ -15,9 +15,9 @@ function OrderDetails () {
         (item) => item.orderNumber === orderNumber
     )
 
-    const updateOrderStatus = useOrderStore(
+    /*const updateOrderStatus = useOrderStore(
         (state) => state.updateOrderStatus
-    )
+    )*/
 
     const getStatusStyle = (status) => {
         switch (status) {
@@ -219,7 +219,7 @@ function OrderDetails () {
                 </span>
             </div>
 
-            {/* Temporary Order Status Selector */}
+            {/* Temporary Order Status Selector
             <div className="mt-8 border-t pt-6">
                 <p className="text-sm text-slate-500 mb-2">
                     Test Order Status (For Development Only)
@@ -240,7 +240,7 @@ function OrderDetails () {
                     <option value="Shipped">Shipped</option>
                     <option value="Delivered">Delivered</option>
                 </select>
-            </div>
+            </div>*/}
 
             {/* Cancel Order */}
             {canCancel && (
