@@ -2,6 +2,42 @@
 import { create } from "zustand"
 import orderService from "../services/orderService"
 import paymentService from "../services/paymentService"
+import eliteBook from "../assets/products/hp/elitebook.jpg"
+import dellLatitude from "../assets/products/dell/Dell.jpg"
+import mac from "../assets/products/Mac/MacBook.jpg"
+import logitechMX from "../assets/products/logitech/Logitech.jpg"
+import samsungMonitor from "../assets/products/monitor/Samsung.jpg"
+
+const localOrderImages = [
+    { name: "HP Elitebook 840 G8", image: eliteBook },
+    { name: "Dell Latitude 7420", image: dellLatitude },
+    { name: "Apple MacBook Pro 16-inch", image: mac },
+    { name: "Logitech MX Master 3S", image: logitechMX },
+    { name: "Samsung 27-Inch IPS Monitor", image: samsungMonitor }
+]
+
+const resolveOrderItemImage = (item) => {
+    const productName =
+        item.productName ?? item.product?.name ?? item.name ?? ""
+    const productImages = item.product?.images
+    const candidate =
+        item.product?.image ??
+        (Array.isArray(productImages) ? productImages[0] : null) ??
+        item.image
+
+    if (
+        typeof candidate === "string" &&
+        candidate &&
+        !candidate.startsWith("/src/assets")
+    ) {
+        return candidate
+    }
+
+    return localOrderImages.find(
+        (entry) =>
+            entry.name.toLowerCase() === productName.trim().toLowerCase()
+    )?.image ?? candidate ?? null
+}
 
 // Convert backend enum values to the existing frontend format.
 const toFrontendStatus = (status) => {
@@ -59,7 +95,7 @@ const normalizeOrder = (order) => {
         items: (order.items ?? []).map((item) => ({
             ...item,
             name: item.productName ?? item.name,
-            image: item.product?.image ?? item.image,
+            image: resolveOrderItemImage(item),
             price: Number(item.price),
             quantity: Number(item.quantity),
             subtotal: Number(item.subtotal),

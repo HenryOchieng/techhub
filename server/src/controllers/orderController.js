@@ -487,7 +487,8 @@ export const getOrders = async (req, res) => {
                                     id: true,
                                     name: true,
                                     sku: true,
-                                    image: true
+                                    image: true,
+                                    images: true
                                 }
                             }
                         }
@@ -538,7 +539,8 @@ export const getOrderById = async (req, res) => {
                                 id: true,
                                 name: true,
                                 sku: true,
-                                image: true
+                                image: true,
+                                images: true
                             }
                         }
                     }

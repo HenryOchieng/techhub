@@ -15,10 +15,6 @@ function OrderDetails () {
         (item) => item.orderNumber === orderNumber
     )
 
-    /*const updateOrderStatus = useOrderStore(
-        (state) => state.updateOrderStatus
-    )*/
-
     const getStatusStyle = (status) => {
         switch (status) {
             case "Pending":
@@ -218,29 +214,6 @@ function OrderDetails () {
                     {order.paymentStatus || "Pending"}
                 </span>
             </div>
-
-            {/* Temporary Order Status Selector
-            <div className="mt-8 border-t pt-6">
-                <p className="text-sm text-slate-500 mb-2">
-                    Test Order Status (For Development Only)
-                </p>
-                <select
-                    value={order.status}
-                    onChange={(e) => 
-                        updateOrderStatus(
-                            order.orderNumber,
-                            e.target.value
-                        )
-                    }
-                    className="border rounded-xl px-4 py-3 focus:outline-none focus:ring-blue-600"
-                >
-                    <option value="Pending">Pending</option>
-                    <option value="Confirmed">Confirmed</option>
-                    <option value="Processing">Processing</option>
-                    <option value="Shipped">Shipped</option>
-                    <option value="Delivered">Delivered</option>
-                </select>
-            </div>*/}
 
             {/* Cancel Order */}
             {canCancel && (
