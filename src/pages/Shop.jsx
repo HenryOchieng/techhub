@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { FiX } from "react-icons/fi"
 import ProductCard from "../components/product/ProductCard"
@@ -13,7 +13,14 @@ function Shop() {
     const categoryFromUrl = searchParams.get("category")
     const categoryIdFromUrl = searchParams.get("categoryId")
 
-    const [search, setSearch] = useState("")
+    const [search, setSearch] = useState(searchParams.get("q") || "")
+    const searchInputRef = useRef(null)
+
+    useEffect(() => {
+        if (searchParams.get("focus") === "1") {
+            searchInputRef.current?.focus()
+        }
+    }, [searchParams])
 
     const [selectedCategory, setSelectedCategory] = useState("All")
 
@@ -125,12 +132,41 @@ function Shop() {
                                 Search
                             </label>
                             <input
+                                ref={searchInputRef}
                                 type="text"
                                 placeholder="Search products..."
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
+                                onChange={(e) => {
+                                    setSearch(e.target.value)
+                                    setSearchParams(
+                                        (current) => {
+                                            const next = new URLSearchParams(current)
+                                            if (e.target.value) next.set("q", e.target.value)
+                                            else next.delete("q")
+                                            return next
+                                        },
+                                        { replace: true }
+                                    )
+                                }}
+                                list="shop-search-suggestions"
                                 className="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-600"
                             />
+                            <datalist id="shop-search-suggestions">
+                                {[
+                                    ...new Set(
+                                        products
+                                            .flatMap((product) =>
+                                                [product.name, product.brand, product.category]
+                                                    .filter(Boolean)
+                                            )
+                                            .filter((value) =>
+                                                value.toLowerCase().includes(search.toLowerCase())
+                                            )
+                                    )
+                                ].slice(0, 8).map((value) => (
+                                    <option key={value} value={value} />
+                                ))}
+                            </datalist>
                         </div>
                         <div>
                             <h3 className="font-semibold mb-4">

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useParams, useNavigate } from "react-router-dom"
 import useProductStore from "../store/productStore"
 import useCartStore from "../store/cartStore"
@@ -6,6 +6,7 @@ import { FiHeart } from "react-icons/fi"
 import useWishlistStore from "../store/wishlistStore"
 import Rating from  "../components/product/Rating"
 import ProductCard from "../components/product/ProductCard"
+import useRecentStore from "../store/recentStore"
 
 function ProductDetails() {
     const { id } = useParams()
@@ -15,6 +16,11 @@ function ProductDetails() {
     const product = products.find(
         (item) => String(item.id) === id
     )
+    const addRecent = useRecentStore((state) => state.addRecent)
+
+    useEffect(() => {
+        if (product) addRecent(product)
+    }, [product, addRecent])
 
     const reviews = Array.isArray(product?.reviews) ? product.reviews : []
 
@@ -149,9 +155,15 @@ function ProductDetails() {
                     </div>
                     <div className="mt-5">
                         {product.stock > 0 ? (
-                            <span className="text-green-600 font-semibold">
-                                In Stock ({product.stock} available)
-                            </span>
+                            <div>
+                                <span className="text-green-600 font-semibold">
+                                    In Stock ({product.stock} available)
+                                </span>
+                                <p className="text-sm text-slate-500 mt-2">
+                                    Estimated Nairobi delivery: 1–2 working days.
+                                    Other counties: 2–5 working days.
+                                </p>
+                            </div>
                         ) : (
                             <span className="text-red-600 font-semibold">
                                 Out of Stock

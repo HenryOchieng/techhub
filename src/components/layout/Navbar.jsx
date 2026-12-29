@@ -61,7 +61,7 @@ import useThemeStore from "../../store/themeStore";
 
     const goToShop = () => {
         closeMobileMenu()
-        navigate("/shop")
+        navigate("/shop?focus=1")
     }
 
     const goToWishlist = () => {

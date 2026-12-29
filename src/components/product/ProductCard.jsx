@@ -1,13 +1,17 @@
-import { FiHeart, FiShoppingCart } from "react-icons/fi"
+import { FiHeart, FiShoppingCart, FiLayers } from "react-icons/fi"
 import useCartStore from "../../store/cartStore"
 import useWishlistStore from "../../store/wishlistStore"
 import { Link } from "react-router-dom"
 import Rating from "./Rating"
+import useComparisonStore from "../../store/comparisonStore"
 
 
 function ProductCard({ product }) {
 
     const addToCart = useCartStore((state) => state.addToCart)
+    const comparisonProducts = useComparisonStore((state) => state.products)
+    const toggleComparison = useComparisonStore((state) => state.toggleProduct)
+    const isCompared = comparisonProducts.some((item) => item.id === product.id)
 
     const toggleWishlist = useWishlistStore(
         (state) => state.toggleWishlist
@@ -77,13 +81,25 @@ function ProductCard({ product }) {
 
                 </div>
 
-                <div className="flex items-center justify-between mt-6">
-                    <button className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl flex items-center gap-2" onClick={() => addToCart(product)}>
+                <div className="flex items-center gap-2 mt-6">
+                    <button className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-xl flex items-center justify-center gap-2" onClick={() => addToCart(product)}>
                         <FiShoppingCart />
                         Add to Cart
                     </button>
                     <button className="border p-3 rounded-xl hover:bg-slate-100" onClick={() => toggleWishlist(product)}>
                         <FiHeart />
+                    </button>
+                    <button
+                        className={`border p-3 rounded-xl transition ${
+                            isCompared
+                                ? "bg-blue-600 text-white border-blue-600"
+                                : "hover:bg-slate-100"
+                        }`}
+                        onClick={() => toggleComparison(product)}
+                        aria-label={`${isCompared ? "Remove" : "Add"} ${product.name} ${isCompared ? "from" : "to"} comparison`}
+                        title="Compare product"
+                    >
+                        <FiLayers />
                     </button>
                 </div>
             </div>
