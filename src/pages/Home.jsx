@@ -4,6 +4,7 @@ import Categories from "../components/home/Categories"
 import FeaturedProducts from "../components/home/FeaturedProducts"
 import useRecentStore from "../store/recentStore"
 import ProductCard from "../components/product/ProductCard"
+import Faq from "../components/home/Faq"
 
 function Home() {
     const recent = useRecentStore((state) => state.recent)
@@ -31,6 +32,7 @@ function Home() {
                     </div>
                 </section>
             )}
+            <Faq />
         </>
     )
 }

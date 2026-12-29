@@ -5,6 +5,7 @@ import Footer from "./Footer"
 import CartDrawer from "../cart/CartDrawer"
 import ComparisonDrawer from "../product/ComparisonDrawer"
 import WhatsAppButton from "../common/WhatsAppButton"
+import BackToTop from "../common/BackToTop"
 import useUIStore from "../../store/uiStore"
 import useComparisonStore from "../../store/comparisonStore"
 
@@ -34,6 +35,7 @@ function CustomerLayout() {
                 onClose={() => setComparisonOpen(false)}
             />
             <WhatsAppButton />
+            <BackToTop />
         </>
     )
 }

@@ -1,4 +1,5 @@
-import { FiHeart, FiShoppingCart, FiLayers } from "react-icons/fi"
+import { FiHeart, FiShoppingCart, FiLayers, FiEye, FiX } from "react-icons/fi"
+import { useEffect, useState } from "react"
 import useCartStore from "../../store/cartStore"
 import useWishlistStore from "../../store/wishlistStore"
 import { Link } from "react-router-dom"
@@ -8,6 +9,7 @@ import useComparisonStore from "../../store/comparisonStore"
 
 function ProductCard({ product }) {
 
+    const [quickViewOpen, setQuickViewOpen] = useState(false)
     const addToCart = useCartStore((state) => state.addToCart)
     const comparisonProducts = useComparisonStore((state) => state.products)
     const toggleComparison = useComparisonStore((state) => state.toggleProduct)
@@ -27,7 +29,24 @@ function ProductCard({ product }) {
             ? product.reviews.length
             : Number(product.reviews || 0)
 
+    useEffect(() => {
+        if (!quickViewOpen) return
+
+        const closeOnEscape = (event) => {
+            if (event.key === "Escape") setQuickViewOpen(false)
+        }
+
+        document.addEventListener("keydown", closeOnEscape)
+        document.body.style.overflow = "hidden"
+
+        return () => {
+            document.removeEventListener("keydown", closeOnEscape)
+            document.body.style.overflow = ""
+        }
+    }, [quickViewOpen])
+
     return (
+        <>
         <div className="bg-white rounded-2xl overflow-hidden shadow hover:shadow-xl transition duration-300 group ">
             <div className="relative w-full h-48 sm:h-56 md:h-60 overflow-hidden bg-white">
                 <Link 
@@ -45,6 +64,13 @@ function ProductCard({ product }) {
                         {discountPercentage}% OFF
                     </span>
                 )}
+                <button
+                    onClick={() => setQuickViewOpen(true)}
+                    className="absolute bottom-3 right-3 bg-white/95 text-slate-900 px-3 py-2 rounded-lg shadow flex items-center gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition"
+                >
+                    <FiEye />
+                    Quick View
+                </button>
             </div>
 
             <div className="p-6">
@@ -104,6 +130,75 @@ function ProductCard({ product }) {
                 </div>
             </div>
         </div>
+        {quickViewOpen && (
+            <div
+                className="fixed inset-0 z-[80] bg-black/60 p-4 flex items-center justify-center"
+                onClick={() => setQuickViewOpen(false)}
+            >
+                <div
+                    className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto"
+                    onClick={(event) => event.stopPropagation()}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`Quick view ${product.name}`}
+                >
+                    <button
+                        onClick={() => setQuickViewOpen(false)}
+                        className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center"
+                        aria-label="Close quick view"
+                    >
+                        <FiX />
+                    </button>
+                    <div className="grid md:grid-cols-2">
+                        <div className="bg-slate-100 min-h-80 flex items-center justify-center p-8">
+                            <img
+                                src={product.image || product.images?.[0]}
+                                alt={product.name}
+                                className="max-h-96 w-full object-contain"
+                            />
+                        </div>
+                        <div className="p-8">
+                            <p className="text-sm text-slate-500">{product.brand}</p>
+                            <h2 className="text-3xl font-bold mt-2">{product.name}</h2>
+                            <div className="mt-3">
+                                <Rating
+                                    rating={Number(product.rating) || 0}
+                                    reviews={reviewCount}
+                                    size={16}
+                                />
+                            </div>
+                            <p className="text-2xl font-bold text-blue-600 mt-5">
+                                KSHS. {Number(product.price || 0).toLocaleString()}
+                            </p>
+                            <p className="mt-5 text-slate-600 leading-7">
+                                {product.description || "No description available."}
+                            </p>
+                            <p className={`mt-5 font-semibold ${Number(product.stock) > 0 ? "text-green-600" : "text-red-600"}`}>
+                                {Number(product.stock) > 0
+                                    ? `In stock (${product.stock} available)`
+                                    : "Out of stock"}
+                            </p>
+                            <button
+                                onClick={() => addToCart(product)}
+                                disabled={Number(product.stock) <= 0}
+                                className="w-full mt-6 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2"
+                            >
+                                <FiShoppingCart />
+                                Add to Cart
+                            </button>
+                            <Link
+                                to={`/product/${product.id}`}
+                                onClick={() => setQuickViewOpen(false)}
+                                className="block text-center mt-3 border border-blue-600 text-blue-600 py-3 rounded-xl font-semibold"
+                            >
+                                View Full Details
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        )}
+        </>
     )
 }
 
