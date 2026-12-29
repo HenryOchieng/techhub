@@ -7,7 +7,9 @@ import {
     FiSearch,
     FiUser,
     FiGrid,
-    FiLogOut
+    FiLogOut,
+    FiSun,
+    FiMoon
  } from "react-icons/fi"
 import { useState } from "react"
 import { toast } from "react-hot-toast"
@@ -15,9 +17,12 @@ import useCartStore from "../../store/cartStore"
 import useWishlistStore from "../../store/wishlistStore"
 import useUIStore from "../../store/uiStore"
 import useAuthStore from "../../store/authStore";
+import useThemeStore from "../../store/themeStore";
 
  function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false)
+    const theme = useThemeStore((state) => state.theme)
+    const toggleTheme = useThemeStore((state) => state.toggleTheme)
 
     const location = useLocation()
     const navigate = useNavigate()
@@ -114,6 +119,16 @@ import useAuthStore from "../../store/authStore";
 
                     {/* Desktop Actions */}
                     <div className="hidden lg:flex items-center gap-5">
+
+                        {/* Theme */}
+                        <button
+                            onClick={toggleTheme}
+                            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                            className="text-white hover:text-cyan-400 transition"
+                        >
+                            {theme === "dark" ? <FiSun className="text-xl" /> : <FiMoon className="text-xl" />}
+                        </button>
 
                         {/* Search */}
                         <button
@@ -230,7 +245,19 @@ import useAuthStore from "../../store/authStore";
 
                     {/* Mobile Actions */}
                     <div className="px-6 mt-5 pt-5 border-t border-slate-700">
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="grid grid-cols-4 gap-3">
+
+                            {/* Theme */}
+                            <button
+                                onClick={toggleTheme}
+                                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                                className="relative flex flex-col items-center gap-2 py-3 rounded-lg bg-slate-800 text-white hover:text-cyan-400 transition"
+                            >
+                                {theme === "dark" ? <FiSun className="text-xl" /> : <FiMoon className="text-xl" />}
+                                <span className="text-xs">
+                                    Theme
+                                </span>
+                            </button>
 
                             {/* Search */}
                             <button

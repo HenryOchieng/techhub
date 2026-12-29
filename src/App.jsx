@@ -1,7 +1,8 @@
 import { useEffect } from "react"
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import useProductStore from "./store/productStore"
 import useAuthStore from "./store/authStore";
+import useThemeStore from "./store/themeStore";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 import CustomerLayout from "./components/layout/CustomerLayout"
@@ -32,7 +33,19 @@ import AdminCategories from "./pages/admin/AdminCategories";
 import AdminInventoryHistory from "./pages/admin/AdminInventoryHistory";
 
 function App() {
+  const location = useLocation()
+  const theme = useThemeStore((state) => state.theme)
   const fetchProducts = useProductStore((state) => state.fetchProducts)
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark")
+    document.documentElement.style.colorScheme = theme
+    window.localStorage.setItem("theme", theme)
+  }, [theme])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }, [location.pathname])
 
   useEffect(() => {
     fetchProducts()
