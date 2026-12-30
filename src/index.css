@@ -73,6 +73,16 @@ html.dark .border-slate-200 {
   border-color: #334155 !important;
 }
 
+html.dark .quick-view-button {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  border-color: #475569 !important;
+}
+
+html.dark .quick-view-button svg {
+  color: #ffffff !important;
+}
+
 html.dark .shadow,
 html.dark .shadow-sm,
 html.dark .shadow-md,
