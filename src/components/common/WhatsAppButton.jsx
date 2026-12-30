@@ -12,7 +12,7 @@ function WhatsAppButton() {
             target="_blank"
             rel="noreferrer"
             aria-label="Chat with TechHub on WhatsApp"
-            className="fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-green-500 text-white shadow-xl flex items-center justify-center hover:bg-green-600 transition"
+            className="fixed bottom-20 right-5 z-50 w-14 h-14 rounded-full bg-green-500 text-white shadow-xl flex items-center justify-center hover:bg-green-600 transition"
         >
             <FiMessageCircle className="text-3xl" />
         </a>

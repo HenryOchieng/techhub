@@ -66,7 +66,7 @@ function ProductCard({ product }) {
                 )}
                 <button
                     onClick={() => setQuickViewOpen(true)}
-                    className="absolute bottom-3 right-3 bg-white/95 text-slate-900 px-3 py-2 rounded-lg shadow flex items-center gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition"
+                    className="absolute bottom-3 right-3 bg-white/95 text-slate-900 border border-slate-200 px-3 py-2 rounded-lg shadow flex items-center gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition dark:bg-slate-800 dark:text-white dark:border-slate-600"
                 >
                     <FiEye />
                     Quick View
